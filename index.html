@@ -77,24 +77,43 @@
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
-  var channel = (q.get('c') || q.get('channel') || 'durov').replace(/[^A-Za-z0-9_]/g, '');
-  if (!channel) channel = 'durov';
-  var deep = 'tg://resolve?domain=' + channel;
-  var web = 'https://telegram.me/' + channel;
+  var invite = (q.get('invite') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  var channel = (q.get('c') || q.get('channel') || (invite ? '' : 'durov')).replace(/[^A-Za-z0-9_]/g, '');
+  var deep, web;
+  if (invite) {
+    deep = 'tg://join?invite=' + invite;
+    web = 'https://telegram.me/+' + invite;
+  } else {
+    if (!channel) channel = 'durov';
+    deep = 'tg://resolve?domain=' + channel;
+    web = 'https://telegram.me/' + channel;
+  }
+  var customFallback = q.get('fallback');
+  if (customFallback && /^https?:\/\//i.test(customFallback)) web = customFallback;
   var open = document.getElementById('open');
   var webLink = document.getElementById('web');
   open.href = deep;
   webLink.href = web;
+
   var auto = q.get('auto') !== '0';
-  if (!auto) return;
   var ua = navigator.userAgent || '';
   var isAndroid = /Android/i.test(ua);
   var target = isAndroid
-    ? 'intent://resolve?domain=' + channel + '#Intent;scheme=tg;package=org.telegram.messenger;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
+    ? 'intent://' + (invite ? 'join?invite=' + invite : 'resolve?domain=' + channel) +
+      '#Intent;scheme=tg;package=org.telegram.messenger;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
     : deep;
-  setTimeout(function () {
+
+  if (auto) {
+    setTimeout(function () {
+      try { location.href = target; } catch (e) {}
+    }, 350);
+  }
+
+  // Toute la carte est cliquable : le premier tap ouvre Telegram.
+  document.querySelector('.card').addEventListener('click', function (ev) {
+    if (ev.target.closest('a')) return;
     try { location.href = target; } catch (e) {}
-  }, 350);
+  });
 })();
 </script>
 </body>
