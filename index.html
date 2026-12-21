@@ -78,7 +78,12 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var invite = (q.get('invite') || '').replace(/[^A-Za-z0-9_-]/g, '');
-  var channel = (q.get('c') || q.get('channel') || (invite ? '' : 'durov')).replace(/[^A-Za-z0-9_]/g, '');
+  var raw = q.get('c') || q.get('channel') || q.get('url') || '';
+  var m = raw.match(/t(?:elegram)?\.me\/(\+?[A-Za-z0-9_-]+)/i);
+  if (m) raw = m[1];
+  raw = raw.trim().replace(/^@/, '');
+  if (!invite && raw.charAt(0) === '+') { invite = raw.slice(1).replace(/[^A-Za-z0-9_-]/g, ''); raw = ''; }
+  var channel = (invite ? '' : (raw || 'durov')).replace(/[^A-Za-z0-9_]/g, '');
   var deep, web;
   if (invite) {
     deep = 'tg://join?invite=' + invite;
