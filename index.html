@@ -108,17 +108,13 @@
       '#Intent;scheme=tg;package=org.telegram.messenger;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
     : deep;
 
+  // iOS : la page Telegram https direct (Universal Link + « View in Telegram »)
+  // est plus fiable qu'un tg:// lancé par timer. Android : intent:// + fallback.
+  var autoTarget = isAndroid ? target : web;
   if (auto) {
     setTimeout(function () {
-      try { location.href = target; } catch (e) {}
+      try { location.replace(autoTarget); } catch (e) {}
     }, 350);
-    // Si le scheme n'a pas pris (surtout iOS/WKWebView), on bascule sur la page
-    // Telegram https: Universal Link + bouton « View in Telegram ».
-    if (q.get('autoweb') !== '0') {
-      setTimeout(function () {
-        try { location.href = web; } catch (e) {}
-      }, 1400);
-    }
   }
 
   // Toute la carte est cliquable : le premier tap ouvre Telegram.
