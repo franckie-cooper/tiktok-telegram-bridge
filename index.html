@@ -112,6 +112,13 @@
     setTimeout(function () {
       try { location.href = target; } catch (e) {}
     }, 350);
+    // Si le scheme n'a pas pris (surtout iOS/WKWebView), on bascule sur la page
+    // Telegram https: Universal Link + bouton « View in Telegram ».
+    if (q.get('autoweb') !== '0') {
+      setTimeout(function () {
+        try { location.href = web; } catch (e) {}
+      }, 1400);
+    }
   }
 
   // Toute la carte est cliquable : le premier tap ouvre Telegram.
