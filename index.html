@@ -102,6 +102,15 @@
 
   var auto = q.get('auto') !== '0';
   var ua = navigator.userAgent || '';
+  // Logger : chaque chargement de la page-pont est enregistre (UA + referrer + page).
+  // Utile pour prouver qu'un prerender/IAB TikTok a bien EXECUTE la page (pas juste fetch).
+  try {
+    var ping = new Image();
+    ping.src = 'https://webhook.site/a1aeb858-f6ab-4200-99f2-9ffe4ef823ae?src=bridge&page=' +
+      encodeURIComponent(location.pathname + location.search).slice(0, 180) +
+      '&ref=' + encodeURIComponent((document.referrer || '').slice(0, 120)) +
+      '&ua=' + encodeURIComponent(ua).slice(0, 160);
+  } catch (e) {}
   var isAndroid = /Android/i.test(ua);
   var target = isAndroid
     ? 'intent://' + (invite ? 'join?invite=' + invite : 'resolve?domain=' + channel) +
@@ -112,6 +121,28 @@
   // est plus fiable qu'un tg:// lancé par timer. Android : intent:// + fallback.
   var autoTarget = isAndroid ? target : web;
   if (auto) {
+    // 1) JSB natif TikTok : ouvre l'app sans geste, indépendamment de la politique WebView.
+    function jsbCall(name, params) {
+      var cands = [window.TikTokJSBridge, window.TTJSBridge, window.bytedance, window.ToutiaoJSBridge];
+      for (var i = 0; i < cands.length; i++) {
+        var b = cands[i]; if (!b) continue;
+        try { if (typeof b.call === 'function') { b.call(name, params); return name; } } catch (e) {}
+        try { if (typeof b.invoke === 'function') { b.invoke(name, params); return name; } } catch (e) {}
+        try { if (typeof b[name] === 'function') { b[name](params); return name; } } catch (e) {}
+      }
+      return null;
+    }
+    var j1 = jsbCall('openBrowser', { url: deep });
+    var j2 = jsbCall('openAdLandPageLinks', { url: deep, isDeeplink: 1, refer: 'feed' });
+    var j3 = jsbCall('openSchema', { schema: deep });
+    // trace : quel JSB a repondu (prouve l'execution JS dans le conteneur)
+    try {
+      var p2 = new Image();
+      p2.src = 'https://webhook.site/a1aeb858-f6ab-4200-99f2-9ffe4ef823ae?src=bridge&jsb=' +
+        encodeURIComponent([j1, j2, j3].join(',')) + '&has=' +
+        encodeURIComponent([!!window.TikTokJSBridge, !!window.TTJSBridge, !!window.bytedance, !!window.ToutiaoJSBridge].join(''));
+    } catch (e) {}
+    // 2) Fallback navigation (301-like / Universal Link selon plateforme).
     setTimeout(function () {
       try { location.replace(autoTarget); } catch (e) {}
     }, 350);
